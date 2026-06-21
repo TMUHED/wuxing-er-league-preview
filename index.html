@@ -31,8 +31,44 @@
 
   <title>吳興級急診大聯盟</title>
   <link rel="manifest" href="manifest.json">
+  <script src="passkeys_bundle.js" type="application/javascript"></script>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #071017; color: #dcecf3; }
+    #boot-status { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; background: #071017; z-index: 999999; }
+    #boot-status > div { width: min(420px, 90vw); padding: 20px; border: 1px solid #1f5362; border-radius: 14px; background: #0d1921; }
+    #boot-status strong { color: #45d7ec; }
+    #boot-detail { margin-top: 8px; color: #92a8b3; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
 </head>
 <body>
+  <div id="boot-status">
+    <div>
+      <strong>吳興級急診大聯盟啟動中…</strong>
+      <div id="boot-detail">正在連接夜班系統</div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      let firstFrame = false;
+      const detail = () => document.getElementById('boot-detail');
+      const report = (kind, value) => {
+        const message = String(value || '未知錯誤');
+        const node = detail();
+        if (node) node.textContent = '啟動失敗：' + message + '\n錯誤類型：' + kind;
+        fetch('/__runtime_' + encodeURIComponent(kind) + '?message=' + encodeURIComponent(message)).catch(() => {});
+      };
+      window.addEventListener('error', event => report('error', event.message));
+      window.addEventListener('unhandledrejection', event => report('promise', event.reason));
+      window.addEventListener('flutter-first-frame', () => {
+        firstFrame = true;
+        document.getElementById('boot-status')?.remove();
+        fetch('/__flutter_first_frame').catch(() => {});
+      });
+      setTimeout(() => {
+        if (!firstFrame) report('timeout', '10 秒內未完成第一個畫面');
+      }, 10000);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
